@@ -1,7 +1,9 @@
-
-import time
 import json
 import logging
+import re
+
+import time
+
 
 from django.conf import settings
 from google import genai
@@ -107,7 +109,7 @@ Return valid JSON using exactly this structure:
                 logger.warning("Gemini returned an empty response.")
                 return None
 
-            result = json.loads(response.text)
+            result = parse_gemini_json(response.text)
 
             required_fields = [
                 "strengths",
@@ -199,3 +201,45 @@ def test_gemini_connection():
 
     except Exception as error:
         print("Gemini error:", repr(error))
+
+def parse_gemini_json(response_text):
+    """Safely parse Gemini JSON response."""
+
+    if not response_text:
+        raise ValueError("Gemini response is empty.")
+
+    raw_text = response_text.strip()
+
+    raw_text = re.sub(
+        r"^```(?:json)?\s*",
+        "",
+        raw_text,
+        flags=re.IGNORECASE
+    )
+    raw_text = re.sub(r"\s*```$", "", raw_text)
+
+    json_start = raw_text.find("{")
+
+    if json_start == -1:
+        raise ValueError("No JSON object found.")
+
+    result, _ = json.JSONDecoder().raw_decode(
+        raw_text[json_start:]
+    )
+
+    if not isinstance(result, dict):
+        raise ValueError("Invalid JSON object.")
+
+    for field in ("strengths", "weaknesses", "suggestions"):
+        if not isinstance(result.get(field), list):
+            raise ValueError(f"Invalid field: {field}")
+
+        if not all(isinstance(item, str) for item in result[field]):
+            raise ValueError(f"Invalid items in field: {field}")
+
+    return {
+        "strengths": result["strengths"],
+        "weaknesses": result["weaknesses"],
+        "suggestions": result["suggestions"],
+    }
+
