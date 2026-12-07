@@ -285,10 +285,10 @@ class RegisterView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        try:
+            serializer = RegisterSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
 
-        serializer = RegisterSerializer(data=request.data)
-
-        if serializer.is_valid():
             user = serializer.save()
 
             return Response(
@@ -303,11 +303,12 @@ class RegisterView(APIView):
                 status=status.HTTP_201_CREATED
             )
 
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
+        except Exception:
+            logger.exception("Register API failed")
+            return Response(
+                {"error": "Registration failed. Check backend logs."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 # Resume History API
 
