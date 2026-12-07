@@ -76,6 +76,8 @@ IMPORTANT RULES:
 4. Identify genuine strengths and weaknesses.
 5. Give practical and specific suggestions.
 6. Keep the response professional and concise.
+7. Return 2 to 3 concise points for each JSON field.
+8. Ensure the JSON is complete and all strings are properly closed.
 
 RESUME:
 {resume_text[:MAX_RESUME_LENGTH]}
@@ -101,7 +103,7 @@ Return valid JSON using exactly this structure:
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
                     temperature=0.3,
-                    max_output_tokens=1000,
+                    max_output_tokens=2048,
                 ),
             )
 
